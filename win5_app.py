@@ -62,12 +62,17 @@ if st.button("🚀 予測アルゴリズムを実行する", use_container_width
 
             freq = df[col_name].value_counts(normalize=True).to_dict()
             for n in scores:
+                # 頻度スコア
                 scores[n] += freq.get(n, 0) * 80
+                
+                # 🌟 【修正箇所】ギャップスコアの暴走を防ぐリミッター
                 try:
                     gap = df[df[col_name] == n].index[0]
-                    scores[n] += gap * 0.8
+                    # データ全体に対する割合（0〜1）にしてから50点を掛ける（最大50点）
+                    scores[n] += (gap / len(df)) * 50
                 except IndexError:
-                    scores[n] += len(df) * 0.5
+                    # 過去一度も出ていない数字も最大50点に固定
+                    scores[n] += 50
 
             last_val = last_week_results[i]
             for n in scores:
@@ -152,13 +157,11 @@ if st.session_state.get('calculated', False):
             col_a.metric("購入点数・金額", f"{total_combos}通り ({total_combos * 100:,}円)")
             col_b.metric("合計値レンジ", f"{min_sum} - {max_sum}")
             
-            # 🌟 今の合計値を見やすくフォーマット
             current_sum_str = f"{min_sum}-{max_sum}" if min_sum != max_sum else f"{min_sum}"
             
             if min_sum <= target_sum_max and max_sum >= target_sum_min:
                 st.success(f"✅ 素晴らしい！推奨合計値({target_sum_min:.0f}-{target_sum_max:.0f})の範囲内です。期待値が高いです！")
             else:
-                # 🌟 メッセージに「現在の合計値」を埋め込みました
                 st.warning(f"⚠️ 警告：現在の合計値({current_sum_str})は推奨({target_sum_min:.0f}-{target_sum_max:.0f})の範囲外です。")
 
     with tab2:
@@ -196,11 +199,9 @@ if st.session_state.get('calculated', False):
                 col_c.metric("購入点数・金額", f"{combos}通り ({cost:,}円)")
                 col_d.metric("合計値レンジ", f"{min_sum} - {max_sum}")
                 
-                # 🌟 今の合計値を見やすくフォーマット
                 current_sum_str = f"{min_sum}-{max_sum}" if min_sum != max_sum else f"{min_sum}"
                 
                 if min_sum <= target_sum_max and max_sum >= target_sum_min:
                     st.success(f"✅ 素晴らしい！推奨合計値({target_sum_min:.0f}-{target_sum_max:.0f})の範囲内です。期待値が高いです！")
                 else:
-                    # 🌟 メッセージに「現在の合計値」を埋め込みました
                     st.error(f"❌ 警告：現在の合計値({current_sum_str})は推奨({target_sum_min:.0f}-{target_sum_max:.0f})の範囲外です。")
