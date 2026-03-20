@@ -60,34 +60,40 @@ if st.button("🚀 予測アルゴリズムを実行する", use_container_width
             
             scores = {n: 0.0 for n in range(1, max_runners + 1)}
 
+            # ==========================================
+            # 🎯 黄金のチューニング設定を適用！
+            # ==========================================
             freq = df[col_name].value_counts(normalize=True).to_dict()
             for n in scores:
-                # 頻度スコア
-                scores[n] += freq.get(n, 0) * 80
+                # 頻度の重み（80 → 800.0）
+                scores[n] += freq.get(n, 0) * 800.0
                 
-                # 🌟 【修正箇所】ギャップスコアの暴走を防ぐリミッター
                 try:
                     gap = df[df[col_name] == n].index[0]
-                    # データ全体に対する割合（0〜1）にしてから50点を掛ける（最大50点）
-                    scores[n] += (gap / len(df)) * 50
+                    # 未出現間隔の重み（50.0）
+                    scores[n] += (gap / len(df)) * 50.0
                 except IndexError:
-                    # 過去一度も出ていない数字も最大50点に固定
-                    scores[n] += 50
+                    scores[n] += 50.0
 
             last_val = last_week_results[i]
             for n in scores:
-                if n == last_val: scores[n] += 15.0
+                # 居残りの重み（15 → 150.0）
+                if n == last_val: scores[n] += 150.0
+                # 隣へのスライドの重み（5.0）
                 if abs(n - last_val) == 1: scores[n] += 5.0
 
             for n in scores:
                 expected_total = n + other_races_avg
                 dist = abs(expected_total - overall_sum_mean)
-                scores[n] += (30 / (dist + 1))
+                # 合計値が平均に近づく重み（30 → 300.0）
+                scores[n] += (300.0 / (dist + 1))
                 
+                # 合計値の揺り戻しの重み（3 → 300.0）
                 if last_week_sum < overall_sum_mean and n > df[col_name].mean():
-                    scores[n] += 3.0
+                    scores[n] += 300.0
                 elif last_week_sum > overall_sum_mean and n < df[col_name].mean():
-                    scores[n] += 3.0
+                    scores[n] += 300.0
+            # ==========================================
 
             total_s = sum(scores.values())
             rankings = sorted([(n, (s/total_s)*100) for n, s in scores.items()], key=lambda x: x[1], reverse=True)
